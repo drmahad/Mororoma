@@ -332,7 +332,7 @@ function fb(id,f){const t=S.topics.find(x=>x.id==id),i=cur(t),T=today(),el=docum
 function viewToday(){const T=today(),due=S.topics.filter(t=>{const i=cur(t);return i!==null&&t.sched[i]<=T});
  const pr=t=>{const l=lastFb(t);return t.resets>2?0:l=='f'?1:l=='n'?2:l=='p'?3:4};due.sort((a,b)=>pr(a)-pr(b));let hid=0;{const od=due.filter(t=>T-t.sched[cur(t)]>0&&t.pin!=T);if(od.length>=4&&!ALL&&!planOf()){const dr=od.slice(Math.ceil(od.length/2));hid=dr.length;dr.forEach(t=>due.splice(due.indexOf(t),1))}}due.sort(todayOrder);EXS=new Set();{const P=planOf();if(P){const q=planSplit(due,P);due.length=0;q.ord.forEach(t=>due.push(t));EXS=new Set(q.out.map(t=>t.id))}}
  const dn=S.topics.reduce((a,t)=>a+t.hist.filter(h=>h.d==T&&!h.x).length,0),tm=due.filter(t=>!EXS.has(t.id)).reduce((a,t)=>a+est(t,cur(t)),0);
- let wk=0;S.topics.forEach(t=>t.sched.forEach((s,i)=>{if(!t.done[i]&&s<=T+6)wk+=est(t,i)}));
+ let wk=0;S.topics.forEach(t=>t.sched.forEach((s,i)=>{if(!t.done[i]&&!isRm(t,i)&&s<=T+6)wk+=est(t,i)}));
  return`<h2>امروز، ${fmt(T)}${isHol(T)?' 🎉':''}</h2><div class="stat"><div><b>${fa(dn)}</b>انجام‌شده</div><div><b>${fa(due.length)}</b>باقی‌مانده</div><div><b style="font-size:14px;padding:4px 0">${fmtM(tm)}</b>زمان امروز</div></div>${restBanner()}${hid?`<div class="c">🧭 ${fa(hid)} مرور عقب‌افتاده برای امروز کنار گذاشته شد تا یک‌روزه خسته نشوی؛ ابتدا موارد مهم‌تر را مرور کن. <button class="b s" onclick="ALL=true;render()">نمایش همه</button></div>`:''}`+examCards()+
  (due.length?'<div class="mu" style="margin:0 0 6px">برای حذف از امروز یا ثبت مطالعهٔ روز قبل، روی یک کارت نگه دار.</div>'+grpHtml(due.map(t=>{const i=cur(t),late=T-t.sched[i],e=est(t,i);return{t,h:`<div class="c ${t.resets>2?'weak':''}${XO[t.id]?' open':''}${EXS.has(t.id)?' dim':''}" data-hc="${t.id}" onclick="cardTog(event,'${t.id}')" style="--h:${chHue(t.chapter)}">${head2(t)}<div class="stg" style="margin:6px 0"><b>${LB[i]}</b>${EXS.has(t.id)?' <span class="tag">⏳ فراتر از برنامهٔ امروز</span>':''}${t.pin==T?' <span class="tag">📌 اضافه‌شده</span>':''}${late>0?` <span class="tag" style="color:var(--red)">${fa(late)} روز تأخیر</span>`:''}${t.resets>2?' <span class="tag" style="color:var(--red)">مبحث ضعیف</span>':''}${lastFb(t)?` <span class="tag">آخرین: ${FI[lastFb(t)]}</span>`:''}</div><div class="pt">${e?'⏱ '+fmtM(e):''}</div><div class="xp">
  <div class="zr"><span>زمان:</span><input id="tm${t.id}" class="num" type="text" inputmode="numeric" pattern="[0-9]*" lang="en" autocomplete="off" value="${e||''}"></div>
@@ -357,20 +357,20 @@ function viewList(){KEYS=[];const cs=lsCourses();
  let h=`<div class="bar"><h2>مباحث (${fa(S.topics.length)})</h2><span class="row" style="flex:0 0 auto"><button class="b s" style="font-size:20px;line-height:1;padding:6px 18px" aria-label="جمع کردن" onclick="setAll(false)">−</button><button class="b s" style="font-size:20px;line-height:1;padding:6px 18px" aria-label="باز کردن" onclick="setAll(true)">+</button></span></div>`;
  if(!cs.length)return h+'<div class="c mu">هنوز مبحثی ثبت نشده است.</div>';
  cs.forEach((c,ci)=>{const ts=S.topics.filter(t=>t.course==c),chs=lsChapters(c),kc='c'+ci;
-  h+=`<details class="g c" ${isO(kc,gst(ts)!=2)} ontoggle="OP['${kc}']=this.open"><summary><h3>${esc(c)}</h3><span class="mu">${fa(chs.length)} مبحث · ${fa(ts.length)} منبع</span></summary>`+
+  h+=`<details class="g c" ${isO(kc,gst(ts)!=2)} ontoggle="OP['${kc}']=this.open"><summary><h3>${esc(c)}${isFinC(c)?' <span class="tag">✅ مرور تمام شد</span>':''}</h3><span class="mu">${fa(chs.length)} مبحث · ${fa(ts.length)} منبع</span></summary>`+
   chs.map((ch,hi)=>{const rs=ts.filter(t=>t.chapter==ch),kh='h'+ci+'_'+hi;
    return`<details class="g sub" ${isO(kh,false)} ontoggle="OP['${kh}']=this.open"><summary data-hp="h" data-a="${ci}" data-b="${hi}"><b>${esc(ch)}</b><span class="mu">${fa(rs.length)} منبع</span></summary>`+
    rs.map(t=>{const kr='r'+t.id,i=cur(t),dn=t.done.filter(Boolean).length,tot7=B.length-t.sched.filter((_,k)=>!t.done[k]&&isRm(t,k)).length;
     return`<details class="g sub ${t.resets>2?'weakb':''}" ${isO(kr,false)} ontoggle="OP['${kr}']=this.open"><summary data-hp="t" data-a="${t.id}"><span>📚 ${esc(t.source||'بدون منبع')}${t.pr&&t.pr!='b'?` <span class="tag">${PL[t.pr]}</span>`:''}${t.resets?` <span class="tag">🔄 ${fa(t.resets)}×</span>`:''}${t.pin==today()?' <span class="tag">📌 امروز</span>':''}</span><span class="mu">${fa(dn)}/${fa(tot7)}${i===null?' · تکمیل ✅':''}</span></summary>
     <div class="mu" style="margin-top:6px">شروع: ${fmt(t.start)}</div>${chips(t)}
     <details ${OP['x'+t.id]?'open':''} ontoggle="OP['x${t.id}']=this.open"><summary class="mu">تاریخچه بازخوردها (${fa(t.hist.length)})</summary>${t.hist.length?t.hist.map((x,hi)=>`<div class="mu hr"><span>${FI[x.f]} ${LB[x.i]} — ${fmt(x.d)} — ${FN[x.f]}${x.m?' · '+fmtM(x.m):''}${x.cy?` (چرخه ${fa(x.cy+1)})`:''}</span><button class="hx${DH===t.id+'|'+hi?' hq':''}" onclick="delHist('${t.id}',${hi})" aria-label="حذف">${DH===t.id+'|'+hi?'حذف؟':'✕'}</button></div>`).join('')+`<button class="b s" style="color:var(--red);margin-top:6px" onclick="delHistAll('${t.id}')">${DH===t.id+'|all'?'مطمئنی؟ دوباره بزن':'پاک کردن کل تاریخچه'}</button>`:'<div class="mu">هنوز بازخوردی ثبت نشده</div>'}</details>
-    <div class="row" style="margin-top:8px"><button class="b s" onclick="edit='${t.id}';go('add')">ویرایش</button><button class="b s" style="color:var(--red)" onclick="del('${t.id}')">${DQ==='t'+t.id?'مطمئنی؟ دوباره بزن':'حذف'}</button></div></details>`}).join('')+`</details>`}).join('')+`<button class="b s" style="color:var(--red);margin-top:10px" onclick="delCourseI(${ci})">${DQ==='c'+ci?'مطمئنی؟ دوباره بزن':'🗑 حذف درس با همه محتوا'}</button></details>`});
+    <div class="row" style="margin-top:8px"><button class="b s" onclick="edit='${t.id}';go('add')">ویرایش</button><button class="b s" style="color:var(--red)" onclick="del('${t.id}')">${DQ==='t'+t.id?'مطمئنی؟ دوباره بزن':'حذف'}</button></div></details>`}).join('')+`</details>`}).join('')+`<div class="row" style="margin-top:10px;gap:8px"><button class="b s" onclick="finCourse(${ci})">${isFinC(c)?'↩︎ فعال‌سازی دوبارهٔ مرور':DQ==='f'+ci?'مطمئنی؟ دوباره بزن':'✅ اتمام مرور درس'}</button><button class="b s" style="color:var(--red)" onclick="delCourseI(${ci})">${DQ==='c'+ci?'مطمئنی؟ دوباره بزن':'🗑 حذف درس'}</button></div></details>`});
  return h}
 let ALL=false;
 let LD=today();function chk(){const n=today();if(n===LD)return;LD=n;sel=null;cal=null;if(ff&&!edit){[ff.y,ff.m,ff.d]=jd(n)}render()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});window.addEventListener('focus',chk);setInterval(chk,60000);
 let MG=false;
-function purge(n){const tp0=S.topics.filter(t=>t.course==n);if(tp0.length)dtPush({k:'course',name:n,topics:tp0,exams:S.exams.filter(e=>e.course==n),d:today()});S.topics=S.topics.filter(t=>t.course!=n);S.courses=S.courses.filter(c=>c!=n);S.exams=S.exams.filter(e=>e.course!=n);if(S.total)delete S.total[n];save()}
+function purge(n){const tp0=S.topics.filter(t=>t.course==n);if(tp0.length)dtPush({k:'course',name:n,topics:tp0,exams:S.exams.filter(e=>e.course==n),d:today()});S.topics=S.topics.filter(t=>t.course!=n);S.courses=S.courses.filter(c=>c!=n);S.exams=S.exams.filter(e=>e.course!=n);S.fin=(S.fin||[]).filter(c=>c!=n);if(S.total)delete S.total[n];save()}
 function delCourseI(ci){const cs=[...new Set([...S.courses,...S.topics.map(t=>t.course)])].filter(c=>S.topics.some(t=>t.course==c)),n=cs[ci];if(n&&confirm('درس «'+n+'» با همه مباحث، تاریخچه و امتحان‌هایش حذف شود؟ این کار برگشت‌پذیر نیست.')){purge(n);render()}}
 function rmC(i){keep();const n=S.courses[i],has=S.topics.some(t=>t.course==n);if(confirm(has?'درس «'+n+'» با همه مباحث و امتحان‌هایش حذف شود؟':'گزینه «'+n+'» از لیست حذف شود؟')){purge(n);if(ff.c==n)ff.c=''}render()}
 function rmS(i){keep();const n=S.sources[i];if(confirm('گزینه «'+n+'» از لیست منابع حذف شود؟ مباحث ثبت‌شده تغییری نمی‌کنند.')){S.sources.splice(i,1);delete ff.s[n];save()}render()}
@@ -534,7 +534,7 @@ function todayOrder(a,b){const T=today(),ia=cur(a),ib=cur(b);
 /* ===== exams, removed steps, free-study log, timer ===== */
 S.exams=S.exams||[];S.exams.forEach(e=>{if(e.prep==null){e.prep=1;e.after=true}});
 const fmtS=n=>{const[,m,d]=jd(n);return fa(d)+' '+MN[m-1]};
-function isRm(t,i){if(i<1)return false;if(t.noRev)return true;if(t.done[i])return false;if(t.nrev!=null&&i>t.nrev)return true;const s=t.sched[i];
+function isRm(t,i){if(i<1)return false;if(t.noRev||(S.fin||[]).includes(t.course))return true;if(t.done[i])return false;if(t.nrev!=null&&i>t.nrev)return true;const s=t.sched[i];
  for(const e of(S.exams||[])){if(e.course!==t.course)continue;if(e.prep>0&&s>=e.date-e.prep&&s<e.date)return true;if(e.after===false&&s>=e.date)return true}return false}
 function revFrac(t){const ks=[1,2,3,4,5,6].filter(k=>!isRm(t,k));if(!ks.length)return t.done[0]?1:0;return ks.filter(k=>t.done[k]).length/ks.length}
 let EXM=null;
@@ -730,7 +730,7 @@ const FCOL=['#2dd4bf','#a78bfa','#f59e0b','#38bdf8','#fb7185','#84cc16','#f472b6
 const fcR=(dt,s)=>.15+.85*Math.pow(1+dt/s,-.8);
 const fcCourses=()=>[...new Set([...S.courses,...S.topics.map(t=>t.course)])];
 function fcSeries(t,T){const ev=t.hist.map(h=>({d:h.d,i:h.i,f:h.f})).sort((a,b)=>a.d-b.d);if(!ev.length)return null;const st=ev[0].d,fe=[];
- t.sched.forEach((s,k)=>{if(k>0&&!t.done[k]&&s>T)fe.push({d:s,i:k,f:'p',u:1})});fe.sort((a,b)=>a.d-b.d);
+ t.sched.forEach((s,k)=>{if(k>0&&!t.done[k]&&!isRm(t,k)&&s>T)fe.push({d:s,i:k,f:'p',u:1})});fe.sort((a,b)=>a.d-b.d);
  const all=ev.concat(fe),pts=[];let s=.6;
  all.forEach((e,k)=>{if(k&&e.i>0&&e.f!='f')s*=e.f=='n'?1.8:3;else s=.6;
   const a=e.d-st,b=Math.min(90,k+1<all.length?all[k+1].d-st:90);if(a>90)return;
@@ -789,6 +789,10 @@ function wkDel(id){if(confirm('این مورد از برنامهٔ هفتگی ح
 let FCD=[],FCSEL=null;
 const fcDot=c=>{const n=parseInt(c.slice(1),16),m=v=>Math.round(v+(255-v)*.5);return'#'+[n>>16&255,n>>8&255,n&255].map(v=>m(v).toString(16).padStart(2,'0')).join('')};
 function fcPick(i){FCSEL=FCSEL===i?null:i;render()}
+const isFinC=c=>(S.fin||[]).includes(c);
+function finCourse(ci){const n=lsCourses()[ci];if(!n)return;S.fin=S.fin||[];const j=S.fin.indexOf(n);
+ if(j>=0){S.fin.splice(j,1);DQ=null;save();render();return}
+ const k='f'+ci;if(DQ!==k){dqArm(k);return}DQ=null;S.fin.push(n);save();render()}
 applyTheme();
 render();
 planAuto();
